@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkillBridge - Dashboard</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #4361ee;
+      --primary-dark: #3a56d4;
+      --gray: #64748b;
+      --dark: #1e293b;
+      --misty-start: #a0d8ef;
+      --misty-end: #e0f7fa;
+      --card-bg: rgba(255,255,255,0.3);
+      --card-border: rgba(255,255,255,0.4);
+      --shadow: 0 8px 32px rgba(0,0,0,0.1);
+      --sidebar-width: 280px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--misty-start), var(--misty-end));
+      min-height: 100vh;
+      display: flex;
+      color: var(--dark);
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(12px);
+      position: fixed;
+      inset: 0 0 0 0;
+      overflow-y: auto;
+      border-right: 1px solid var(--card-border);
+      padding: 1.5rem 1rem;
+      transition: transform .3s;
+      z-index: 1000;
+    }
+    .sidebar-header { text-align:center; margin-bottom:2rem; }
+    .sidebar-header h1 span { color:var(--primary); }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: .9rem 1.2rem;
+      border-radius: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .nav-link:hover { background: rgba(67,97,238,.2); transform: translateX(5px); }
+    .nav-link.active { background: var(--primary); color:#fff; }
+
+    /* ---------- Main ---------- */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      padding: 2rem;
+      transition: margin .3s;
+    }
+    .top-bar { display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+
+    .section { display:none; animation: fade .4s; }
+    .section.active { display:block; }
+
+    @keyframes fade {
+      from { opacity:0; transform:translateY(10px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    table { width:100%; border-collapse:collapse; margin-top:1rem; }
+    th, td { padding:.8rem; text-align:left; border-bottom:1px solid rgba(0,0,0,.1); }
+    th { background: rgba(67,97,238,.1); }
+
+    /* ---------- Quiz ---------- */
+    .subject-btn {
+      padding: 10px 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      margin: 10px 5px;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .subject-btn:hover { background: var(--primary-dark); }
+
+    .options-grid button {
+      width: 100%;
+      margin: 5px 0;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+     cursor: pointer;
+      transition: .2s;
+    }
+    .options-grid button:hover { background: #eef4ff; }
+
+    /* ---------- Result ---------- */
+    .result-card {
+      background: #fff;
+      max-width: 460px;
+      margin: 80px auto;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 5px 25px rgba(0,0,0,.1);
+    }
+    .back-btn {
+      background: #4caf50;
+      border: none;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 20px;
+    }
+    .back-btn:hover { opacity:.9; }
+    #logoutBtn:hover {
+  background: #e74c3c !important;
+  color: white !important;
+  transform: translateX(5px);
+}
+
+    /* ---------- Mobile ---------- */
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 1rem; left: 1rem;
+      width: 45px; height: 45px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: var(--shadow);
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 1100;
+    }
+    
+    @media (max-width:992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left:0; }
+      .mobile-menu { display:flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile hamburger -->
+  <div class="mobile-menu" id="mobileMenu"><i class="fas fa-bars"></i></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <i class="fas fa-graduation-cap" style="font-size:2.5rem;color:var(--primary);"></i>
+      <h1>Skill<span>Bridge</span></h1>
+    </div>
+    <nav>
+      <a class="nav-link active"   data-section="profile"><i class="fas fa-user"></i> Profile</a>
+      <a class="nav-link"          data-section="quizSection"><i class="fas fa-question"></i> Quiz</a>
+      <a class="nav-link"          data-section="interview"><i class="fas fa-microphone"></i> Interview</a>
+      <a class="nav-link"          data-section="notes"><i class="fas fa-sticky-note"></i> Notes</a>
+      <a class="nav-link"          data-section="leaderboard"><i class="fas fa-trophy"></i> Leaderboard</a>
+      <a class="nav-link" id="logoutBtn" style="margin-top:2rem; color:#e74c3c;">
+    <i class="fas fa-sign-out-alt"></i> Logout
+  </a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <header class="top-bar"><br>
+      <h2>Welcome, <span id="userName">Loading...</span></h2>
+    </header>
+    <br><br>
+
+    <!-- PROFILE -->
+    <section id="profile" class="section active">
+      <div class="card">
+        <h3>My Profile</h3>
+        <p><strong>Name:</strong> <span id="profileName">Loading...</span></p>
+        <p><strong>Email:</strong> <span id="profileEmail">Loading...</span></p>
+        <p><strong>Rank:</strong> <span id="userRank">#--</span></p>
+      </div>
+    </section>
+
+    <!-- SUBJECT SELECT -->
+    <section id="quizSection" class="section">
+      <h2>Choose a Subject</h2>
+      <button class="subject-btn" onclick="startQuiz('java')">JAVA</button>
+      <button class="subject-btn" onclick="startQuiz('python')">PYTHON</button>
+      <button class="subject-btn" onclick="startQuiz('sql')">SQL</button>
+      <button class="subject-btn" onclick="startQuiz('reactjs')">REACT JS</button>
+    </section>
+
+    <!-- QUIZ PLAY -->
+    <section id="quizBox" class="section">
+      <h2 id="subjectTitle"></h2>
+      <p id="questionText" style="font-size:1.1rem;margin:1rem 0;"></p>
+      <div id="optionsContainer" class="options-grid"></div>
+      <button onclick="endQuiz()" class="subject-btn" style="margin-top:1rem;">Submit Quiz</button>
+    </section>
+
+    <!-- RESULT -->
+    <section id="resultBox" class="section">
+      <div class="result-card">
+        <h2>Quiz Result</h2>
+        <p id="resultText">Calculating score...</p>
+        <button class="back-btn" onclick="goToDashboard()">Back to Dashboard</button>
+      </div>
+    </section>
+
+    <!-- INTERVIEW -->
+    <section id="interview" class="section">
+      <!-- … your interview cards … -->
+      <div class="card"><h3>TCS HR Interview</h3><p>• Tell me about yourself<br>• Why should we hire you?<br>• What is OOPS?</p></div>
+      <div class="card"><h3>Infosys Technical Round</h3><p>• JVM, JDK, JRE difference<br>• What is DBMS?<br>• REST API?</p></div>
+      <div class="card"><h3>Wipro Coding Round</h3><p>• Array rotation<br>• String reverse<br>• Pattern printing</p></div>
+      <div class="card"><h3>Accenture Interview</h3><p>• What is Agile methodology?<br>• Explain cloud computing<br>• What is version control? Why Git?</p></div>
+      <div class="card"><h3>Cognizant (CTS) Interview</h3><p>• Explain OOPS pillars<br>• What is multithreading?<br>• What is join in SQL?</p></div>
+      <div class="card"><h3>HCL Interview</h3><p>• Difference between primary & foreign key<br>• What is constructor in Java?<br>• What is debugging?</p></div>
+    </section>
+
+    <!-- NOTES -->
+    <section id="notes" class="section">
+      <div class="card"><h3>Java Notes</h3><a href="https://drive.google.com/file/d/1X6Q38hDwV3ssDgwbet93niwtocUDgx8n/view?usp=sharing" target="_blank">Open PDF</a></div>
+      <div class="card"><h3>React Js Notes</h3><a href="https://drive.google.com/file/d/1scgxpeCqyt4si2J8u8NUJpQQ57OB3x4L/view?usp=sharing" target="_blank">Open PDF</a></div>
+      <div class="card"><h3>Dbms Notes</h3><a href="https://drive.google.com/file/d/1r91039BT_wpmqu1v-TRiNR67d8BwqfEM/view?usp=sharing" target="_blank">Open PDF</a></div>
+      <div class="card"><h3>SpringBoot Notes</h3><a href="https://drive.google.com/file/d/1tIcT0qpX_sawFrNg3sI3RUP7VXRaKwxV/view?usp=sharing" target="_blank">Open PDF</a></div>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="leaderboard" class="section">
+      <div class="card">
+        <h3>Leaderboard</h3>
+        <div id="leaderboardContent">Loading...</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+
+   
+    const API_BASE = "https://skillbridgeapp-2.onrender.com/api";
+
+    /* ---------- Navigation ---------- */
+  document.querySelectorAll(".nav-link").forEach(link => {
+    link.addEventListener("click", () => {
+      document.querySelectorAll(".nav-link").forEach(l => l.classList.remove("active"));
+      link.classList.add("active");
+
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      const target = document.getElementById(link.dataset.section);
+      if (target) target.classList.add("active");
+
+      // Auto-close mobile sidebar
+      if (window.innerWidth <= 992) {
+        document.getElementById("sidebar").classList.remove("open");
+      }
+    });
+  });
+
+  // Mobile menu toggle (already perfect)
+  document.getElementById("mobileMenu").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+  });
+
+    /* ---------- Dashboard (back button) ---------- */
+    function goToDashboard() {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById("profile").classList.add("active");
+      document.getElementById("resultBox").classList.remove("active");
+    }
+
+    /* ---------- Load user data ---------- */
+    async function loadUserDetails() {
+      const email = localStorage.getItem("userEmail");
+      if (!email) return;
+      try {
+        const res = await fetch(`${API_BASE}/user/details/${email}`);
+        const data = await res.json();
+        document.getElementById("profileName").textContent = data.name?.toUpperCase() || "—";
+        document.getElementById("userName").textContent   = data.name?.toUpperCase() || "User";
+        localStorage.setItem("userName", data.name);
+        document.getElementById("profileEmail").textContent = data.email || email;
+      } catch (e) { console.error(e); }
+    }
+
+    /* ---------- Leaderboard ---------- */
+    async function loadLeaderboard() {
+      try {
+        const res = await fetch(`${API_BASE}/leaderboard`);
+        const users = await res.json();
+        const loggedEmail = localStorage.getItem("userEmail");
+        let myRank = "--";
+
+        const rows = users.map((u, i) => {
+          const rank = i + 1;
+          if (loggedEmail && loggedEmail === u.email) myRank = rank;
+          const name = u.name || u.username || "Anonymous";
+          return `<tr>
+                    <td>#${rank}</td>
+                    <td>${name}</td>
+                    <td>${u.subject}</td>
+                    <td>${u.score}</td>
+                  </tr>`;
+        }).join("");
+
+        document.getElementById("leaderboardContent").innerHTML = `
+          <table>
+            <thead><tr><th>Rank</th><th>Name</th><th>Subject</th><th>Score</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+
+        document.getElementById("userRank").textContent = "#" + myRank;
+      } catch (e) { console.error(e); }
+    }
+
+    /* ---------- Quiz system ---------- */
+    let questions = [], idx = 0, correct = 0, currentSubject = "";
+
+    async function startQuiz(sub) {
+      currentSubject = sub.toUpperCase();
+      idx = correct = 0;
+
+      // hide everything & show quiz box
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById("quizBox").classList.add("active");
+
+      try {
+        const res = await fetch(`${API_BASE}/quiz/${sub}`);
+        questions = await res.json();
+        loadQuestion();
+      } catch (e) {
+        alert("Could not load quiz. Check console.");
+        console.error(e);
+      }
+    }
+
+    function loadQuestion() {
+      const q = questions[idx];
+      document.getElementById("subjectTitle").textContent = `${currentSubject} Quiz`;
+      document.getElementById("questionText").textContent = q.questiontext;
+
+      const html = q.options.map(op =>
+        `<button onclick="selectOption('${op}')">${op}</button>`
+      ).join("");
+      document.getElementById("optionsContainer").innerHTML = html;
+    }
+
+    function selectOption(ans) {
+      if (ans === questions[idx].correctAnswer) correct++;
+      idx++;
+      if (idx < questions.length) loadQuestion();
+      else endQuiz();
+    }
+
+   async function endQuiz() {
+  // ---- 1. Get the name that was saved at login ----
+  let name  = localStorage.getItem("userName");
+  let email = localStorage.getItem("userEmail");
+
+  // Fallback if something went wrong
+  if (!name)  name  = "Guest";
+  if (!email) email = "guest@example.com";
+
+  // ---- 2. Send the score ----
+  try {
+    await fetch(`${API_BASE}/leaderboard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name.trim(),          // <-- REAL name
+        email: email,
+        subject: currentSubject,
+        score: correct*10
+      })
+    });
+  } catch (e) {
+    console.error("Leaderboard POST failed:", e);
+  }
+
+  // ---- 3. Show result ----
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.getElementById("resultBox").classList.add("active");
+  document.getElementById("resultText").textContent =
+    `You scored ${correct} out of ${questions.length}`;
+    loadLeaderboard();   // <-- refresh table
+}
+
+// LOGOUT FUNCTION
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  // Clear login data
+  localStorage.removeItem("userEmail");
+  localStorage.removeItem("userName");
+
+  // Close sidebar on mobile
+  document.getElementById("sidebar").classList.remove("open");
+
+  // Go to login page
+  window.location.href = "index.html";
+});
+
+// CHECK IF USER IS LOGGED IN
+window.addEventListener("load", () => {
+  const email = localStorage.getItem("userEmail");
+  if (!email) {
+    // Not logged in → redirect
+    window.location.href = "index.html";
+    return;
+  }
+
+  // User is logged in → load dashboard
+  loadUserDetails();
+  loadLeaderboard();
+});
+
+    /* ---------- Init ---------- */
+    window.addEventListener("load", () => {
+      loadUserDetails();
+      loadLeaderboard();
+    });
+  </script>
+</body>
+</html>
